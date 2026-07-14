@@ -1,0 +1,97 @@
+# Meeting Note Pipeline
+
+A local-first workflow for turning a meeting **recording** into a clean
+**transcript**, a structured **meeting note**, and routed **follow-ups** — with
+no paid API and nothing uploaded to the cloud by default.
+
+The recording is captured with Obsidian's built-in **Audio Recorder** core
+plugin; everything downstream (transcription, summarizing, note-writing,
+cleanup) runs on this machine.
+
+## The steps we use
+
+1. **Record** the meeting with Obsidian's core *Audio Recorder* plugin — it saves
+   a `Recording <timestamp>.m4a` attachment into the vault.
+2. **Find** the recording — `scripts/find_recent_recordings.py`.
+3. **Transcribe** it locally with faster-whisper — `scripts/transcribe_firstpass.sh`
+   writes `<basename>.firstpass.txt` next to the audio. Reuse an existing
+   transcript if there is one.
+4. **Summarize** the transcript into a meeting note
+   (see [references/output-format.md](references/output-format.md)).
+5. **Route & integrate** the note and its action items into the right project /
+   daily note (see [references/post-processing.md](references/post-processing.md)).
+6. **Clean up** — file the transcript permanently, and delete the source audio
+   *only* once the transcript and note are safely saved
+   (`scripts/meeting_sweep.py` does this safely in bulk).
+
+Full agent workflow: [SKILL.md](SKILL.md). Rules and dependencies:
+[REQUIREMENTS.md](REQUIREMENTS.md).
+
+## Download & install the tools
+
+Anyone can set up the transcription tooling in about a minute:
+
+```bash
+# 1. Get the tools
+git clone https://github.com/Katherine0723/meeting-note-pipeline.git
+cd meeting-note-pipeline
+
+# 2. Create a local Python environment and install faster-whisper
+python3 -m venv .venv
+.venv/bin/pip install --upgrade pip
+.venv/bin/pip install -r requirements.txt      # or requirements.lock.txt for the exact pins
+
+# 3. (Recommended) install ffmpeg for duration checks + the Whisper-CLI fallback
+brew install ffmpeg                             # macOS; use your package manager on Linux
+```
+
+`transcribe_firstpass.sh` automatically prefers a `.venv` sitting at the repo
+root, so once step 2 is done the scripts are self-contained — no extra config.
+
+> The **first** transcription downloads the Whisper `base` model weights from
+> Hugging Face into your local cache. Every run after that is fully offline.
+
+## Usage
+
+```bash
+# List recent recordings (defaults to ~/Desktop and ~/Desktop/projects)
+python3 scripts/find_recent_recordings.py --today
+python3 scripts/find_recent_recordings.py --limit 20
+
+# Transcribe one recording -> Recording ....firstpass.txt next to it
+zsh scripts/transcribe_firstpass.sh "/full/path/to/Recording 20260617130141.m4a"
+
+# Or call the transcriber directly (useful for batches)
+.venv/bin/python scripts/transcribe_firstpass.py --model base --language en "/path/to/Recording.m4a"
+
+# Safe cleanup: report only (never deletes without --delete-audio)
+python3 scripts/meeting_sweep.py
+# Delete ONLY audio that has both a transcript and a note referencing it
+python3 scripts/meeting_sweep.py --delete-audio
+```
+
+Common flags on `transcribe_firstpass.sh`: `--force` (re-transcribe over an
+existing transcript), `--cleanup` (delete source audio after a successful
+transcription), `--open-fallback` (open the browser tool — see the caveat below).
+
+## What's in here
+
+| Path | What it is |
+|---|---|
+| `scripts/find_recent_recordings.py` | Find recent audio files and any nearby transcripts. |
+| `scripts/transcribe_firstpass.sh` | Wrapper that prefers the local faster-whisper venv; writes `.firstpass.txt`. |
+| `scripts/transcribe_firstpass.py` | The faster-whisper transcriber (CPU, `int8`, offline). |
+| `scripts/meeting_sweep.py` | Safe bulk reconcile/cleanup — only deletes audio that has a transcript **and** a note. |
+| `references/output-format.md` | The meeting-note structure. |
+| `references/post-processing.md` | Routing follow-ups + Desktop cleanup rules. |
+| `assets/transcribe-tool.html` | Browser fallback (uploads to a public HF Space — non-private). |
+| `requirements.txt` / `requirements.lock.txt` | Python deps. |
+| `SKILL.md` | The full agent workflow. |
+| `REQUIREMENTS.md` | System/functional requirements and the Obsidian recorder used. |
+
+## Privacy
+
+Local by default. The only path that leaves the machine is the browser fallback
+in `assets/transcribe-tool.html`, which uploads audio to a **public** Hugging
+Face Space — never use it silently. Recordings and transcripts are git-ignored
+so meeting content is never committed.

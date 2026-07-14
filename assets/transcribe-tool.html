@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meeting Audio Transcriber</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a2e; color: #e0e0e0; min-height: 100vh; padding: 2rem; }
+  .container { max-width: 800px; margin: 0 auto; }
+  h1 { font-size: 1.8rem; margin-bottom: 0.5rem; color: #fff; }
+  .subtitle { color: #888; margin-bottom: 2rem; }
+  .drop-zone { border: 2px dashed #444; border-radius: 12px; padding: 3rem; text-align: center; cursor: pointer; transition: all 0.3s; margin-bottom: 1.5rem; }
+  .drop-zone:hover, .drop-zone.dragover { border-color: #6c63ff; background: rgba(108,99,255,0.1); }
+  .drop-zone p { font-size: 1.1rem; color: #aaa; }
+  .drop-zone .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+  input[type="file"] { display: none; }
+  .file-list { margin-bottom: 1.5rem; }
+  .file-item { background: #16213e; border-radius: 8px; padding: 1rem; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 1rem; }
+  .file-item .name { flex: 1; font-weight: 500; }
+  .file-item .status { font-size: 0.85rem; padding: 0.25rem 0.75rem; border-radius: 20px; }
+  .status.pending { background: #333; color: #888; }
+  .status.processing { background: #1a3a5c; color: #4da6ff; }
+  .status.done { background: #1a3c2a; color: #4dff88; }
+  .status.error { background: #3c1a1a; color: #ff4d4d; }
+  .btn { background: #6c63ff; color: #fff; border: none; padding: 0.75rem 2rem; border-radius: 8px; font-size: 1rem; cursor: pointer; transition: background 0.3s; }
+  .btn:hover { background: #5a52d5; }
+  .btn:disabled { background: #444; cursor: not-allowed; }
+  .results { margin-top: 2rem; }
+  .result-box { background: #16213e; border-radius: 8px; padding: 1.25rem; margin-bottom: 1rem; }
+  .result-box h3 { color: #6c63ff; margin-bottom: 0.5rem; font-size: 0.95rem; }
+  .result-box pre { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; line-height: 1.6; color: #ccc; }
+  .copy-btn { background: #333; color: #aaa; border: none; padding: 0.4rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; float: right; }
+  .copy-btn:hover { background: #444; color: #fff; }
+  .progress-bar { height: 4px; background: #333; border-radius: 2px; margin-top: 0.5rem; overflow: hidden; }
+  .progress-bar .fill { height: 100%; background: #6c63ff; transition: width 0.5s; width: 0%; }
+  .all-done { display: none; background: #16213e; border: 1px solid #4dff88; border-radius: 8px; padding: 1.25rem; margin-top: 1.5rem; text-align: center; }
+  .all-done.show { display: block; }
+  .copy-all-btn { background: #4dff88; color: #1a1a2e; border: none; padding: 0.6rem 1.5rem; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 0.75rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Meeting Audio Transcriber</h1>
+  <p class="subtitle">Powered by OpenAI Whisper Large V3 (free, no API key needed)</p>
+
+  <div class="drop-zone" id="dropZone">
+    <div class="icon">🎙️</div>
+    <p>Drop your .m4a / .wav / .ogg files here<br><small>or click to browse</small></p>
+    <input type="file" id="fileInput" multiple accept="audio/*">
+  </div>
+
+  <div class="file-list" id="fileList"></div>
+
+  <button class="btn" id="transcribeBtn" disabled onclick="startTranscription()">Transcribe All</button>
+
+  <div class="results" id="results"></div>
+
+  <div class="all-done" id="allDone">
+    <p style="font-size:1.1rem; color:#4dff88; margin-bottom:0.5rem;">All transcriptions complete!</p>
+    <p style="color:#888; margin-bottom:0.75rem;">Copy the results below and paste them back into your Claude conversation.</p>
+    <button class="copy-all-btn" onclick="copyAll()">Copy All Transcripts</button>
+  </div>
+</div>
+
+<script>
+const GRADIO_URL = 'https://openai-whisper.hf.space';
+let files = [];
+let transcripts = {};
+
+// Drop zone handling
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  addFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', (e) => addFiles(e.target.files));
+
+function addFiles(newFiles) {
+  for (const f of newFiles) {
+    if (!files.find(existing => existing.name === f.name)) {
+      files.push(f);
+    }
+  }
+  renderFileList();
+  document.getElementById('transcribeBtn').disabled = files.length === 0;
+}
+
+function renderFileList() {
+  const list = document.getElementById('fileList');
+  list.innerHTML = files.map((f, i) => `
+    <div class="file-item" id="file-${i}">
+      <span class="name">${f.name}</span>
+      <span class="status pending" id="status-${i}">Pending</span>
+    </div>
+  `).join('');
+}
+
+async function uploadToGradio(file) {
+  const formData = new FormData();
+  formData.append('files', file);
+  const resp = await fetch(`${GRADIO_URL}/upload`, { method: 'POST', body: formData });
+  if (!resp.ok) throw new Error(`Upload failed: ${resp.status}`);
+  const data = await resp.json();
+  return data[0]; // returns the file path on the server
+}
+
+async function transcribeFile(filePath, task = 'transcribe') {
+  // Use Gradio API endpoint
+  const resp = await fetch(`${GRADIO_URL}/api/predict`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      data: [{ path: filePath }, task],
+      fn_index: 0
+    })
+  });
+  if (!resp.ok) {
+    // Try alternate endpoint format
+    const resp2 = await fetch(`${GRADIO_URL}/run/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        data: [{ path: filePath }, task]
+      })
+    });
+    if (!resp2.ok) throw new Error(`Transcription failed: ${resp2.status}`);
+    const data2 = await resp2.json();
+    return data2.data[0];
+  }
+  const data = await resp.json();
+  return data.data[0];
+}
+
+async function startTranscription() {
+  const btn = document.getElementById('transcribeBtn');
+  btn.disabled = true;
+  btn.textContent = 'Transcribing...';
+
+  for (let i = 0; i < files.length; i++) {
+    const statusEl = document.getElementById(`status-${i}`);
+    statusEl.className = 'status processing';
+    statusEl.textContent = 'Uploading...';
+
+    try {
+      // Step 1: Upload the file
+      const filePath = await uploadToGradio(files[i]);
+      statusEl.textContent = 'Transcribing...';
+
+      // Step 2: Transcribe
+      const transcript = await transcribeFile(filePath);
+      transcripts[files[i].name] = transcript;
+
+      // Show result
+      statusEl.className = 'status done';
+      statusEl.textContent = 'Done';
+      addResult(files[i].name, transcript);
+
+    } catch (err) {
+      console.error(err);
+      statusEl.className = 'status error';
+      statusEl.textContent = 'Error';
+      addResult(files[i].name, `Error: ${err.message}. Try refreshing and running again.`);
+    }
+  }
+
+  btn.textContent = 'Done!';
+  document.getElementById('allDone').classList.add('show');
+}
+
+function addResult(filename, text) {
+  const results = document.getElementById('results');
+  const div = document.createElement('div');
+  div.className = 'result-box';
+  div.innerHTML = `
+    <button class="copy-btn" onclick="copyText(this)">Copy</button>
+    <h3>${filename}</h3>
+    <pre>${text}</pre>
+  `;
+  results.appendChild(div);
+}
+
+function copyText(btn) {
+  const pre = btn.parentElement.querySelector('pre');
+  navigator.clipboard.writeText(pre.textContent);
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy', 2000);
+}
+
+function copyAll() {
+  const allText = Object.entries(transcripts)
+    .map(([name, text]) => `=== ${name} ===\n${text}`)
+    .join('\n\n');
+  navigator.clipboard.writeText(allText);
+  const btn = document.querySelector('.copy-all-btn');
+  btn.textContent = 'Copied to clipboard!';
+  setTimeout(() => btn.textContent = 'Copy All Transcripts', 2000);
+}
+</script>
+</body>
+</html>

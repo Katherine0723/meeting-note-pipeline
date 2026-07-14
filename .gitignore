@@ -1,0 +1,19 @@
+# Python virtual environment (recreate with requirements.txt — never commit it)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Never commit meeting media or transcripts — these can contain confidential content
+*.m4a
+*.webm
+*.wav
+*.mp3
+*.mov
+*.mp4
+*.aac
+*.flac
+*.firstpass.txt
+
+# OS / editor cruft
+.DS_Store

@@ -1,0 +1,15 @@
+# Meeting Note Pipeline — Python dependencies
+#
+# Only one direct dependency is needed: faster-whisper does local,
+# no-paid-API speech-to-text. It pulls in ctranslate2, tokenizers,
+# onnxruntime, av, numpy, and huggingface_hub automatically.
+#
+# Install into a project-local virtual environment:
+#     python3 -m venv .venv
+#     .venv/bin/pip install -r requirements.txt
+#
+# For a byte-for-byte reproduction of the working environment, use the
+# fully pinned set instead:
+#     .venv/bin/pip install -r requirements.lock.txt
+
+faster-whisper==1.2.1
