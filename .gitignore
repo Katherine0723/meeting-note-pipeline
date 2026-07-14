@@ -17,3 +17,6 @@ __pycache__/
 
 # OS / editor cruft
 .DS_Store
+
+# Build artifacts (packaged skill zips)
+dist/
