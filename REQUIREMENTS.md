@@ -24,16 +24,25 @@ some other way, just make sure the file lands in the vault (or on the Desktop)
 with one of the audio extensions below.
 
 **Supported audio extensions:** `.m4a`, `.webm`, `.wav`, `.mp3`, `.mov`, `.mp4`,
-`.aac`, `.flac`.
+`.aac`, `.flac`, `.ogg`. This set is defined once in `scripts/pipeline_paths.py`
+so the finder and the sweeper always agree.
 
 ## 2. System requirements
 
 | Requirement | Version / notes |
 |---|---|
-| macOS (or Linux) | Developed on macOS arm64. Scripts use `zsh` + POSIX tools. |
+| macOS or Linux | Developed on macOS arm64; the scripts are portable. `transcribe_firstpass.sh` runs under **bash** (`#!/usr/bin/env bash`), and the Python tools derive all paths from `Path.home()` / config — nothing is hardcoded to a user or OS. |
 | Python | 3.9+ (working environment uses 3.12). The **system** Python is often PEP 668-locked, so always install into a project-local `.venv`. |
-| ffmpeg / ffprobe | Recommended. `ffprobe` is used to check a recording's duration (skip accidental 2-second taps); `ffmpeg` backs the optional Whisper-CLI fallback. Install with `brew install ffmpeg`. |
+| ffmpeg / ffprobe | Recommended. `ffprobe` is used to check a recording's duration (skip accidental 2-second taps); `ffmpeg` backs the optional Whisper-CLI fallback. Install with `brew install ffmpeg` (macOS) or your package manager (Linux). |
 | Disk / RAM | The `base` model is CPU-friendly. ~30–50 min of audio transcribes in a few minutes on a laptop CPU. |
+
+### Configuring search roots
+
+The finder (`find_recent_recordings.py`) and sweeper (`meeting_sweep.py`) resolve
+their search roots from, in order: command-line paths → the
+`MEETING_PIPELINE_ROOTS` environment variable (OS-path-separator-joined) →
+`~/Desktop` if it exists → the current directory. Nested/overlapping roots are
+de-duplicated. See README "Configuration".
 
 ## 3. Python dependencies
 

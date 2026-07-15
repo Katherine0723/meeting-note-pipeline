@@ -18,8 +18,11 @@ deleted when it is provably safe:
 Defaults are read-only (dry run). Nothing is uploaded anywhere. Transcripts are
 NEVER deleted. Audio is deleted ONLY with --delete-audio and ONLY for SAFE rows.
 
+Search roots default to $MEETING_PIPELINE_ROOTS if set, else ~/Desktop if it
+exists, else the current directory. Pass one or more roots to override.
+
 Usage:
-  python3 meeting_sweep.py [ROOT]                 # report only (default ROOT=~/Desktop)
+  python3 meeting_sweep.py [ROOT ...]             # report only (default: see above)
   python3 meeting_sweep.py --delete-audio         # delete SAFE audio after the report
   python3 meeting_sweep.py --delete-audio --yes   # skip the confirmation prompt
   python3 meeting_sweep.py --json                 # machine-readable report
@@ -32,14 +35,14 @@ import os
 import sys
 from pathlib import Path
 
-AUDIO_EXTS = {".m4a", ".mp3", ".wav", ".mov", ".mp4", ".aac", ".flac"}
+from pipeline_paths import AUDIO_EXTENSIONS as AUDIO_EXTS
+from pipeline_paths import ENV_VAR, resolve_roots
 # Directories we never descend into (build artifacts, vcs, app bundles, deps).
 SKIP_DIRS = {
     ".git", "node_modules", "dist", "build", ".next", ".venv", "venv",
     "__pycache__", ".specify", ".obsidian", "Pods",
 }
 SKIP_SUFFIXES = (".asar", ".app")
-DEFAULT_ROOT = Path.home() / "Desktop"
 
 
 def iter_files(root: Path):
@@ -64,8 +67,9 @@ def human(nbytes: int) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("root", nargs="?", default=str(DEFAULT_ROOT),
-                    help="root directory to scan (default: ~/Desktop)")
+    ap.add_argument("roots", nargs="*",
+                    help=f"root directories to scan (default: ${ENV_VAR} if set, "
+                         "else ~/Desktop if it exists, else the current directory)")
     ap.add_argument("--delete-audio", action="store_true",
                     help="delete audio classified SAFE_TO_DELETE_AUDIO")
     ap.add_argument("--yes", action="store_true",
@@ -73,12 +77,16 @@ def main() -> int:
     ap.add_argument("--json", action="store_true", help="emit JSON instead of a table")
     args = ap.parse_args()
 
-    root = Path(args.root).expanduser().resolve()
-    if not root.is_dir():
-        print(f"Not a directory: {root}", file=sys.stderr)
+    roots = resolve_roots(args.roots)
+    valid_roots = [r for r in roots if r.is_dir()]
+    if not valid_roots:
+        looked = ", ".join(str(r) for r in roots) or "(none)"
+        print(f"No valid directory to scan (looked at: {looked})", file=sys.stderr)
         return 1
 
-    files = list(iter_files(root))
+    files = []
+    for root in valid_roots:
+        files.extend(iter_files(root))
     md_files = [f for f in files if f.suffix.lower() == ".md"]
     audio_files = [f for f in files if f.suffix.lower() in AUDIO_EXTS]
     transcripts = [f for f in files if f.name.endswith(".firstpass.txt")]
@@ -122,9 +130,10 @@ def main() -> int:
              if "meetings/assets" not in t.as_posix() and "/assets/" not in t.as_posix()]
 
     if args.json:
-        print(json.dumps({"root": root.as_posix(), "audio": rows, "loose_transcripts": loose}, indent=2))
+        print(json.dumps({"roots": [r.as_posix() for r in valid_roots],
+                          "audio": rows, "loose_transcripts": loose}, indent=2))
     else:
-        print(f"Scan root: {root}\n")
+        print("Scan roots:\n" + "\n".join(f"  {r}" for r in valid_roots) + "\n")
         by_status = {}
         for r in rows:
             by_status.setdefault(r["status"], []).append(r)

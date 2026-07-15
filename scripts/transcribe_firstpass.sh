@@ -1,9 +1,10 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 
 set -euo pipefail
 
-SCRIPT_DIR="${0:A:h}"
-SKILL_DIR="${SCRIPT_DIR:h}"
+# Portable self-location (works under bash on macOS and Linux; no zsh-only modifiers).
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILL_DIR="$(dirname "$SCRIPT_DIR")"
 BROWSER_FALLBACK="${SKILL_DIR}/assets/transcribe-tool.html"
 PY_FASTER_WHISPER="${SCRIPT_DIR}/transcribe_firstpass.py"
 MODEL="${WHISPER_MODEL:-base}"
@@ -25,6 +26,18 @@ Behavior:
   - does not use paid API keys
   - if local Whisper is unavailable, prints fallback guidance
 EOF
+}
+
+# Open a file with the platform's default handler (macOS `open`, Linux `xdg-open`).
+open_file() {
+  local target="$1"
+  local opener
+  opener="$(command -v open || command -v xdg-open || true)"
+  if [[ -n "$opener" ]]; then
+    "$opener" "$target"
+    return 0
+  fi
+  return 1
 }
 
 FILES=()
@@ -141,9 +154,13 @@ if [[ "$have_whisper_cli" -ne 1 ]]; then
     echo "  $BROWSER_FALLBACK"
     echo "  This uploads audio to a public Hugging Face Space."
     if [[ "$OPEN_FALLBACK" -eq 1 ]]; then
-      open "$BROWSER_FALLBACK"
-      echo
-      echo "Opened browser fallback."
+      if open_file "$BROWSER_FALLBACK"; then
+        echo
+        echo "Opened browser fallback."
+      else
+        echo
+        echo "No 'open'/'xdg-open' found — open the file above manually."
+      fi
     fi
   fi
   exit 2

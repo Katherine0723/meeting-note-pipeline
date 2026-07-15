@@ -54,12 +54,14 @@ root, so once step 2 is done the scripts are self-contained — no extra config.
 ## Usage
 
 ```bash
-# List recent recordings (defaults to ~/Desktop and ~/Desktop/projects)
+# List recent recordings (search roots resolved as described under Configuration)
 python3 scripts/find_recent_recordings.py --today
 python3 scripts/find_recent_recordings.py --limit 20
+# Or point it at any directory
+python3 scripts/find_recent_recordings.py ~/Recordings --limit 20
 
 # Transcribe one recording -> Recording ....firstpass.txt next to it
-zsh scripts/transcribe_firstpass.sh "/full/path/to/Recording 20260617130141.m4a"
+bash scripts/transcribe_firstpass.sh "/full/path/to/Recording 20260617130141.m4a"
 
 # Or call the transcriber directly (useful for batches)
 .venv/bin/python scripts/transcribe_firstpass.py --model base --language en "/path/to/Recording.m4a"
@@ -74,15 +76,36 @@ Common flags on `transcribe_firstpass.sh`: `--force` (re-transcribe over an
 existing transcript), `--cleanup` (delete source audio after a successful
 transcription), `--open-fallback` (open the browser tool — see the caveat below).
 
+## Configuration
+
+Nothing is tied to a specific user or machine. The finder and the sweeper resolve
+their **search roots** in this order:
+
+1. **Command-line paths** — pass one or more directories: `find_recent_recordings.py ~/Recordings`.
+2. **`MEETING_PIPELINE_ROOTS`** — an environment variable holding one or more
+   paths joined by the OS path separator (`:` on macOS/Linux, `;` on Windows).
+   Set it once and both tools use it:
+   ```bash
+   export MEETING_PIPELINE_ROOTS="$HOME/Obsidian/Vault:$HOME/Recordings"
+   ```
+3. **Fallback** — `~/Desktop` if it exists, otherwise the current directory.
+
+Overlapping or nested roots are de-duplicated, so a recording is never listed
+twice. The vault-folder conventions used downstream (`meetings/`, `daily/`, and
+the project folders in `references/project-routing.md`) are examples from the
+original vault — adapt those folder names to your own layout.
+
 ## What's in here
 
 | Path | What it is |
 |---|---|
+| `scripts/pipeline_paths.py` | Shared, portable search-root resolution + the audio-extension set. |
 | `scripts/find_recent_recordings.py` | Find recent audio files and any nearby transcripts. |
 | `scripts/transcribe_firstpass.sh` | Wrapper that prefers the local faster-whisper venv; writes `.firstpass.txt`. |
 | `scripts/transcribe_firstpass.py` | The faster-whisper transcriber (CPU, `int8`, offline). |
 | `scripts/meeting_sweep.py` | Safe bulk reconcile/cleanup — only deletes audio that has a transcript **and** a note. |
-| `references/output-format.md` | The meeting-note structure. |
+| `references/output-format.md` | The meeting-note and daily-note templates. |
+| `references/project-routing.md` | Which project each meeting belongs to, identity hygiene, and spec integration (vault-specific example). |
 | `references/post-processing.md` | Routing follow-ups + Desktop cleanup rules. |
 | `assets/transcribe-tool.html` | Browser fallback (uploads to a public HF Space — non-private). |
 | `requirements.txt` / `requirements.lock.txt` | Python deps. |

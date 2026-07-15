@@ -2,6 +2,12 @@
 
 Use this after the transcript and meeting note are done.
 
+> **Adapt the folder names for your vault.** The destinations below
+> (`projects/01-projects/…`, `02-areas/…`, `03-resources/`, `00-inbox/`,
+> `daily/…`) follow the original vault's PARA layout. Keep the *pattern* (file the
+> note in the owning project's `meetings/assets/`, sync follow-ups into your daily
+> note) and swap the literal folder names for your own.
+
 ## Goals
 
 1. Make the meeting note the canonical summary.

@@ -20,8 +20,10 @@ which saves a `Recording <timestamp>.m4a` attachment into the vault.
 
 Use this skill when the user wants to process a meeting recording end to end:
 find the recording, transcribe it, summarize it, route follow-ups into projects
-and the daily note, or clean up leftover recordings. This is Katherine's vault —
-apply the `kat` skill's identity rules and conventions throughout.
+and the daily note, or clean up leftover recordings. Apply the user's identity/
+config skill if one is installed (in the original setup this is Katherine's vault
+and the `kat` skill); otherwise treat the routing table and folder names in the
+references as examples to adapt to the current vault.
 
 ## Setup
 
@@ -38,9 +40,11 @@ that venv, so the scripts are self-contained once it exists.
 python3 scripts/find_recent_recordings.py --today
 ```
 
-Prefer the newest recording, or the one the user named. Skip duds: a recording
-only a few seconds long (check with `ffprobe -v error -show_entries format=duration ...`)
-is an accidental tap — ignore it.
+Search roots default to `$MEETING_PIPELINE_ROOTS`, else `~/Desktop`, else the
+current directory; pass a directory explicitly to override (see README
+"Configuration"). Prefer the newest recording, or the one the user named. Skip
+duds: a recording only a few seconds long (check with
+`ffprobe -v error -show_entries format=duration ...`) is an accidental tap — ignore it.
 
 ### 2. Reuse an existing transcript
 
@@ -51,7 +55,7 @@ unless asked.
 ### 3. Transcribe locally
 
 ```bash
-zsh scripts/transcribe_firstpass.sh "/full/path/to/Recording.m4a"
+bash scripts/transcribe_firstpass.sh "/full/path/to/Recording.m4a"
 ```
 
 This writes `<basename>.firstpass.txt` next to the audio. Roughly 30–50 min of
@@ -122,7 +126,8 @@ Never delete a recording that has no transcript and no note — surface it inste
   permanent record.
 - Delete source audio only after transcript, meeting note, spec integration, and
   daily note are saved and the transcript is verified preserved.
-- Apply the `kat` skill's identity rules; flag low-confidence names as `[unclear]`.
+- Apply the user's identity/config skill (the `kat` skill in the original setup)
+  if installed; flag low-confidence names as `[unclear]`.
 - A meeting can touch multiple projects — route, note, and integrate into all of
   them.
 

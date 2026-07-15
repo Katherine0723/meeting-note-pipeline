@@ -4,6 +4,12 @@ Load this when analyzing a transcript to decide which project(s) a meeting
 belongs to, how to keep identities correct, and how to fold decisions back into
 the project specs. This is the vault-specific knowledge kept out of `SKILL.md`.
 
+> **Adapt this for your vault.** The routing table below, the `01-projects/` /
+> `02-areas/` PARA folder names, the project list, and the named people are all
+> specific to the original (Katherine's) vault. For any other vault, replace the
+> signal→folder map and identity rules with your own; the pipeline scripts do not
+> depend on these names.
+
 ## Route the meeting to project(s)
 
 Read the whole transcript, work out what is actually going on, then map it to the

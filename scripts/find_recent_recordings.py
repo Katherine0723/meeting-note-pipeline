@@ -10,8 +10,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable, List
 
+from pipeline_paths import AUDIO_EXTENSIONS, ENV_VAR, resolve_roots
 
-AUDIO_EXTENSIONS = {".m4a", ".wav", ".ogg", ".mp3", ".webm", ".aac", ".mp4"}
+
 SKIP_DIR_NAMES = {
     ".git",
     "node_modules",
@@ -20,10 +21,6 @@ SKIP_DIR_NAMES = {
     ".Trash",
     "__pycache__",
 }
-DEFAULT_ROOTS = [
-    Path("/Users/kat/Desktop"),
-    Path("/Users/kat/Desktop/projects"),
-]
 
 
 @dataclass
@@ -35,6 +32,7 @@ class Recording:
 
 
 def iter_audio_files(roots: Iterable[Path]) -> Iterable[Path]:
+    seen: set[Path] = set()
     for root in roots:
         if not root.exists():
             continue
@@ -47,8 +45,13 @@ def iter_audio_files(roots: Iterable[Path]) -> Iterable[Path]:
 
             for filename in filenames:
                 path = base / filename
-                if path.suffix.lower() in AUDIO_EXTENSIONS:
-                    yield path
+                if path.suffix.lower() not in AUDIO_EXTENSIONS:
+                    continue
+                key = path.resolve()
+                if key in seen:
+                    continue
+                seen.add(key)
+                yield path
 
 
 def transcript_candidates(audio_path: Path) -> tuple[Path, Path]:
@@ -78,7 +81,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "roots",
         nargs="*",
-        help="Optional search roots. Defaults to Desktop and Desktop/projects.",
+        help=(
+            "Optional search roots. Defaults to ${%s} if set, else ~/Desktop "
+            "if it exists, else the current directory." % ENV_VAR
+        ),
     )
     parser.add_argument(
         "--limit",
@@ -101,7 +107,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    roots = [Path(root).expanduser() for root in args.roots] or DEFAULT_ROOTS
+    roots = resolve_roots(args.roots)
     records: List[Recording] = [build_record(path) for path in iter_audio_files(roots)]
     records.sort(key=lambda item: item.modified_at, reverse=True)
 
