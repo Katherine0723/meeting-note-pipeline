@@ -1,0 +1,86 @@
+# meeting-note-pipeline — vault configuration (Katherine's vault)
+#
+# The original, real-world configuration this pipeline was built for. Use it as a
+# worked example of a filled-in config. To make it active, copy it to `vault.yaml`
+# or set MEETING_PIPELINE_CONFIG=config/vault.katherine.yaml.
+
+vault_root: "~/Desktop"
+
+search_roots:
+  - "~/Desktop"
+
+layout:
+  projects_root: "projects/01-projects"
+  areas_root: "projects/02-areas"
+  resources_root: "projects/03-resources"
+  inbox_root: "projects/00-inbox/recordings"
+  daily_dir: "daily"
+  meetings_subdir: "meetings"
+  assets_subdir: "meetings/assets"
+
+routing:
+  - folder: "roi"
+    root: projects
+    signals:
+      - "ROI"
+      - "segments"
+      - "overrides"
+      - "masking"
+      - "panels"
+      - "Reference Pulse"
+      - "website"
+      - "UI"
+      - "Matt's DB tables"
+      - "CBI handoff"
+  - folder: "cnv-calling-optimization"
+    root: projects
+    signals:
+      - "Mascot"
+      - "Mascot-Plus"
+      - "CNV calling"
+      - "mapability"
+      - "truth set"
+      - "ML calling"
+      - "UMAP"
+      - "noise filter"
+  - folder: "deep-variant"
+    root: projects
+    signals:
+      - "DeepVariant"
+      - "GIAB"
+      - "Parabricks"
+      - "make_examples"
+      - "training"
+      - "retraining"
+      - "Qian Zeng"
+  - folder: "bpmatch"
+    root: projects
+    signals:
+      - "BPmatch"
+      - "director sign-off"
+      - "QA to prod"
+  - folder: "sanger-manifest-coverage"
+    root: projects
+    signals:
+      - "Sanger bypass"
+      - "manifest"
+      - "coverage tracking"
+  - folder: "bioinformatics-team"
+    root: areas
+    signals:
+      - "whole-team"
+      - "cross-project status"
+      - "Angela leading the room"
+
+identity:
+  owner: "Katherine"
+  aliases:
+    - heard: "Catherine"
+      canonical: "Katherine"
+      context: "always"
+    - heard: "Chen"
+      canonical: "Qian (Qian Zeng)"
+      context: "Deep-Variant / Katherine's-genome discussions only; if the speaker self-corrects, follow the correction"
+  unclear_policy: "Flag every low-confidence name/site/panel as [unclear] with a 'verify' note, rather than guessing."
+
+identity_skill: "kat"

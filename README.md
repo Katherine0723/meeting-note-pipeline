@@ -78,27 +78,42 @@ transcription), `--open-fallback` (open the browser tool — see the caveat belo
 
 ## Configuration
 
-Nothing is tied to a specific user or machine. The finder and the sweeper resolve
-their **search roots** in this order:
+Nothing is tied to a specific user, machine, or vault.
 
-1. **Command-line paths** — pass one or more directories: `find_recent_recordings.py ~/Recordings`.
-2. **`MEETING_PIPELINE_ROOTS`** — an environment variable holding one or more
-   paths joined by the OS path separator (`:` on macOS/Linux, `;` on Windows).
-   Set it once and both tools use it:
+**Vault config** — folder layout, the signal→project routing map, and identity
+rules all live in one config file, so you can run the full note-routing flow
+against your own vault without editing the reference docs. Copy the example and
+edit it:
+
+```bash
+cp config/vault.example.yaml vault.yaml   # then edit for your vault
+.venv/bin/python scripts/pipeline_config.py --validate
+```
+
+`config/vault.katherine.yaml` is a filled-in real example. Full field reference:
+[config/README.md](config/README.md).
+
+**Search roots** — where the finder and sweeper look for recordings, resolved in
+this order:
+
+1. **Command-line paths** — `find_recent_recordings.py ~/Recordings`.
+2. **`MEETING_PIPELINE_ROOTS`** — an environment variable of one or more paths
+   joined by the OS path separator (`:` on macOS/Linux, `;` on Windows):
    ```bash
    export MEETING_PIPELINE_ROOTS="$HOME/Obsidian/Vault:$HOME/Recordings"
    ```
-3. **Fallback** — `~/Desktop` if it exists, otherwise the current directory.
+3. **The config's `search_roots`** (or its `vault_root`).
+4. **Fallback** — `~/Desktop` if it exists, otherwise the current directory.
 
-Overlapping or nested roots are de-duplicated, so a recording is never listed
-twice. The vault-folder conventions used downstream (`meetings/`, `daily/`, and
-the project folders in `references/project-routing.md`) are examples from the
-original vault — adapt those folder names to your own layout.
+Overlapping or nested roots are de-duplicated, so a recording is never listed twice.
 
 ## What's in here
 
 | Path | What it is |
 |---|---|
+| `config/vault.example.yaml` | The vault config: folder layout, signal→project routing, identity rules. |
+| `config/README.md` | Config field reference and discovery order. |
+| `scripts/pipeline_config.py` | Load/validate the config; resolve layout + search roots. |
 | `scripts/pipeline_paths.py` | Shared, portable search-root resolution + the audio-extension set. |
 | `scripts/find_recent_recordings.py` | Find recent audio files and any nearby transcripts. |
 | `scripts/transcribe_firstpass.sh` | Wrapper that prefers the local faster-whisper venv; writes `.firstpass.txt`. |

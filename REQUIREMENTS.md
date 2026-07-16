@@ -46,14 +46,16 @@ de-duplicated. See README "Configuration".
 
 ## 3. Python dependencies
 
-One direct dependency does all the local speech-to-text:
+Two direct dependencies:
 
 - **`faster-whisper==1.2.1`** — CTranslate2 reimplementation of Whisper. Runs
   fully offline on CPU (`int8`), no paid API and no network calls once the model
   is cached.
+- **`PyYAML>=6.0`** — parses the YAML vault config. Optional: a JSON config needs
+  no dependency, and the routing content is read by the agent directly.
 
-It pulls in `ctranslate2`, `tokenizers`, `onnxruntime`, `av`, `numpy`, and
-`huggingface_hub`. The full pinned graph is in
+faster-whisper pulls in `ctranslate2`, `tokenizers`, `onnxruntime`, `av`,
+`numpy`, and `huggingface_hub`. The full pinned graph is in
 [`requirements.lock.txt`](requirements.lock.txt).
 
 The **first** transcription downloads the chosen Whisper model weights (e.g.
@@ -85,8 +87,12 @@ These are guarantees, not preferences — the scripts and the skill enforce them
 
 ## 5. Output conventions
 
+Folder names come from the vault config (`layout`, see
+[config/README.md](config/README.md)); the paths below use its field names.
+
 - First-pass transcript: `<basename>.firstpass.txt`, saved next to the audio.
 - Meeting note: `YYYY-MM-DD-topic.md` (the meeting's date), in the owning
-  project's `meetings/` folder, following [references/output-format.md](references/output-format.md).
-- Permanent transcript copy: filed under the project's `meetings/assets/`.
-- Follow-up routing and Desktop cleanup: [references/post-processing.md](references/post-processing.md).
+  project's `<meetings_subdir>/` folder, following
+  [references/output-format.md](references/output-format.md).
+- Permanent transcript copy: filed under the project's `<assets_subdir>/`.
+- Follow-up routing and cleanup: [references/post-processing.md](references/post-processing.md).

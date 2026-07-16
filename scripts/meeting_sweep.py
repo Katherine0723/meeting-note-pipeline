@@ -35,8 +35,9 @@ import os
 import sys
 from pathlib import Path
 
+from pipeline_config import assets_subdir, effective_search_roots, try_load_config
 from pipeline_paths import AUDIO_EXTENSIONS as AUDIO_EXTS
-from pipeline_paths import ENV_VAR, resolve_roots
+from pipeline_paths import ENV_VAR
 # Directories we never descend into (build artifacts, vcs, app bundles, deps).
 SKIP_DIRS = {
     ".git", "node_modules", "dist", "build", ".next", ".venv", "venv",
@@ -77,12 +78,15 @@ def main() -> int:
     ap.add_argument("--json", action="store_true", help="emit JSON instead of a table")
     args = ap.parse_args()
 
-    roots = resolve_roots(args.roots)
+    roots = effective_search_roots(args.roots)
     valid_roots = [r for r in roots if r.is_dir()]
     if not valid_roots:
         looked = ", ".join(str(r) for r in roots) or "(none)"
         print(f"No valid directory to scan (looked at: {looked})", file=sys.stderr)
         return 1
+
+    # Per-project transcript/asset folder (config-driven; defaults to meetings/assets).
+    assets_marker = assets_subdir(try_load_config())
 
     files = []
     for root in valid_roots:
@@ -109,7 +113,7 @@ def main() -> int:
         stem = a.stem  # e.g. "Recording 20260617130141"
         has_transcript = stem in transcript_stems
         referenced = stem in note_blob
-        in_assets = "meetings/assets" in a.as_posix() or "/assets/" in a.as_posix()
+        in_assets = assets_marker in a.as_posix() or "/assets/" in a.as_posix()
         if not has_transcript:
             status = "NEEDS_TRANSCRIPTION"
         elif not referenced:
@@ -127,7 +131,7 @@ def main() -> int:
 
     # loose transcripts not under an assets/ folder
     loose = [t.as_posix() for t in sorted(transcripts)
-             if "meetings/assets" not in t.as_posix() and "/assets/" not in t.as_posix()]
+             if assets_marker not in t.as_posix() and "/assets/" not in t.as_posix()]
 
     if args.json:
         print(json.dumps({"roots": [r.as_posix() for r in valid_roots],
@@ -148,7 +152,7 @@ def main() -> int:
                 print(f"  [{human(r['size']):>7}] {r['audio']}")
             print()
         if loose:
-            print(f"== LOOSE_TRANSCRIPT (not under meetings/assets/) ({len(loose)}) ==")
+            print(f"== LOOSE_TRANSCRIPT (not under {assets_marker}/) ({len(loose)}) ==")
             for t in loose:
                 print(f"  {t}")
             print()

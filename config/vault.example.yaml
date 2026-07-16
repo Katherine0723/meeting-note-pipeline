@@ -1,0 +1,60 @@
+# meeting-note-pipeline — vault configuration (EXAMPLE)
+#
+# Copy this file to `vault.yaml` at the repo root (or anywhere, and point
+# $MEETING_PIPELINE_CONFIG at it), then edit it for your own vault. Nothing in
+# the pipeline is hardcoded to a specific user — this file is the only place your
+# folder names, routing rules, and identity rules live.
+#
+# Validate your edits:  python3 scripts/pipeline_config.py --validate
+# Inspect what resolves: python3 scripts/pipeline_config.py --print
+
+# Root of your notes vault. Layout paths below are relative to this unless they
+# are absolute. `~` is expanded.
+vault_root: "~/Desktop"
+
+# Where to look for new recordings. Optional — if omitted, the scripts fall back
+# to $MEETING_PIPELINE_ROOTS, then vault_root, then ~/Desktop, then the cwd.
+search_roots:
+  - "~/Desktop"
+
+# Folder layout inside the vault. Rename these to match how your vault is
+# organized. `<project>` below means one of the folders you route to.
+layout:
+  projects_root: "projects"          # each project is a subfolder: projects/<project>/
+  areas_root: "areas"                # team / area folders: areas/<area>/
+  resources_root: "resources"        # durable non-meeting artifacts
+  inbox_root: "inbox/recordings"     # recordings that can't be confidently routed
+  daily_dir: "daily"                 # daily notes live at daily/YYYY-MM-DD.md
+  meetings_subdir: "meetings"        # per-project meeting notes: <project>/meetings/
+  assets_subdir: "meetings/assets"   # per-project transcripts/assets: <project>/meetings/assets/
+
+# Signal -> project routing. The agent reads the transcript, matches these
+# signal keywords, and files the meeting note under
+# <projects_root>/<folder>/<meetings_subdir>/ (or <areas_root>/... when root: areas).
+# A meeting can match several rules — route it into all of them.
+routing:
+  - folder: "project-alpha"
+    root: projects
+    signals: ["alpha", "widget pipeline", "ingest service"]
+  - folder: "project-beta"
+    root: projects
+    signals: ["beta", "billing", "invoicing"]
+  - folder: "platform-team"
+    root: areas
+    signals: ["all-hands", "cross-team status", "roadmap review"]
+
+# Identity / transcription hygiene applied while reading transcripts.
+identity:
+  # Who first-person speech ("I", "my") refers to in solo recordings.
+  owner: "the vault owner"
+  # Common mishears -> canonical spelling. `context: always` applies everywhere;
+  # any other context string restricts the correction to matching discussions.
+  aliases:
+    - heard: "example-mishear"
+      canonical: "Correct Name"
+      context: "always"
+  unclear_policy: "Flag every low-confidence name, site, or term as [unclear] with a short 'verify' note; never guess."
+
+# Optional: an external identity/config skill to apply if it is installed in the
+# agent. Leave blank if you don't use one.
+identity_skill: ""

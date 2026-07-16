@@ -32,6 +32,12 @@ for the full install. In short: create a `.venv` at the skill root and
 `pip install -r requirements.txt`. `scripts/transcribe_firstpass.sh` auto-detects
 that venv, so the scripts are self-contained once it exists.
 
+**Vault config.** Folder layout, the signal→project routing map, and identity
+rules come from a config file, not from these instructions — so this skill works
+against any vault. The shipped default is `config/vault.example.yaml`; copy it to
+`vault.yaml` and edit, or point `$MEETING_PIPELINE_CONFIG` at your own. See
+[config/README.md](config/README.md).
+
 ## Workflow
 
 ### 1. Find the recording
@@ -69,17 +75,20 @@ not the meeting, discard both the audio and the junk transcript.
 
 ### 4. Route to project(s)
 
-Read the transcript, determine what is going on, and map it to the project(s) it
-touches — a meeting can span several. Apply identity and transcription hygiene
-while reading. See [references/project-routing.md](references/project-routing.md)
-for the routing table and identity rules.
+Load the vault config (`python3 scripts/pipeline_config.py --print`, or read the
+active config file — see [config/README.md](config/README.md)). Read the
+transcript, determine what is going on, and match it against the config's
+`routing[]` signals to map it to the project(s) it touches — a meeting can span
+several. Apply the config's `identity` rules while reading. Full instructions in
+[references/project-routing.md](references/project-routing.md).
 
 ### 5. Write the meeting note
 
-Summarize into `YYYY-MM-DD-topic.md` in the owning project's `meetings/` folder,
-and move the permanent transcript copy into that project's `meetings/assets/`.
-Follow the structure in [references/output-format.md](references/output-format.md).
-Never dump the raw transcript — use short attributed highlights.
+Summarize into `YYYY-MM-DD-topic.md` in the owning project's meetings folder
+(`<projects_root>/<folder>/<meetings_subdir>/` from the config), and move the
+permanent transcript copy into that project's `<assets_subdir>/`. Follow the
+structure in [references/output-format.md](references/output-format.md). Never
+dump the raw transcript — use short attributed highlights.
 
 ### 6. Integrate into the project specs
 
@@ -133,6 +142,8 @@ Never delete a recording that has no transcript and no note — surface it inste
 
 ## Bundled resources
 
+- `scripts/pipeline_config.py` — load/validate the vault config; resolve layout + routing.
+- `config/vault.example.yaml` — the vault config: layout, routing map, identity rules.
 - `scripts/find_recent_recordings.py` — list recent recordings and nearby transcripts.
 - `scripts/transcribe_firstpass.sh` / `.py` — local faster-whisper transcription.
 - `scripts/meeting_sweep.py` — safe bulk reconcile and audio cleanup.

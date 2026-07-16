@@ -13,3 +13,7 @@
 #     .venv/bin/pip install -r requirements.lock.txt
 
 faster-whisper==1.2.1
+
+# Parse the YAML vault config (config/vault.example.yaml). Small, pure-Python.
+# JSON configs work without this; YAML needs it.
+PyYAML>=6.0

@@ -20,3 +20,9 @@ __pycache__/
 
 # Build artifacts (packaged skill zips)
 dist/
+
+# Active per-user vault config (copy config/vault.example.yaml here and edit).
+# The examples under config/ are tracked; the personal active config is not.
+/vault.yaml
+/vault.yml
+/vault.json

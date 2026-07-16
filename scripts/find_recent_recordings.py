@@ -10,7 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable, List
 
-from pipeline_paths import AUDIO_EXTENSIONS, ENV_VAR, resolve_roots
+from pipeline_config import effective_search_roots
+from pipeline_paths import AUDIO_EXTENSIONS, ENV_VAR
 
 
 SKIP_DIR_NAMES = {
@@ -82,8 +83,8 @@ def parse_args() -> argparse.Namespace:
         "roots",
         nargs="*",
         help=(
-            "Optional search roots. Defaults to ${%s} if set, else ~/Desktop "
-            "if it exists, else the current directory." % ENV_VAR
+            "Optional search roots. Defaults to ${%s} if set, else the config's "
+            "search_roots, else ~/Desktop if it exists, else the current directory." % ENV_VAR
         ),
     )
     parser.add_argument(
@@ -107,7 +108,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    roots = resolve_roots(args.roots)
+    roots = effective_search_roots(args.roots)
     records: List[Recording] = [build_record(path) for path in iter_audio_files(roots)]
     records.sort(key=lambda item: item.modified_at, reverse=True)
 
