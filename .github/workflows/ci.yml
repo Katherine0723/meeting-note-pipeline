@@ -37,8 +37,9 @@ jobs:
 
       - name: Validate vault configs
         run: |
-          python scripts/pipeline_config.py --validate --config config/vault.example.yaml
-          python scripts/pipeline_config.py --validate --config config/vault.katherine.yaml
+          for f in config/vault.*.yaml; do
+            python scripts/pipeline_config.py --validate --config "$f"
+          done
 
       - name: CLI help
         run: |
