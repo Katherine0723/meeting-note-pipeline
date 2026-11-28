@@ -1,26 +1,26 @@
 # Meeting Note Pipeline
 
 A local-first workflow for turning a meeting **recording** into a clean
-**transcript**, a structured **meeting note**, and routed **follow-ups** — with
+**transcript**, a structured **meeting note**, and routed **follow-ups**, with
 no paid API and nothing uploaded to the cloud by default.
 
 The recording is captured with Obsidian's built-in **Audio Recorder** core
-plugin; everything downstream (transcription, summarizing, note-writing,
+plugin. Everything downstream (transcription, summarizing, note-writing,
 cleanup) runs on this machine.
 
 ## The steps we use
 
-1. **Record** the meeting with Obsidian's core *Audio Recorder* plugin — it saves
+1. **Record** the meeting with Obsidian's core *Audio Recorder* plugin. It saves
    a `Recording <timestamp>.m4a` attachment into the vault.
-2. **Find** the recording — `scripts/find_recent_recordings.py`.
-3. **Transcribe** it locally with faster-whisper — `scripts/transcribe_firstpass.sh`
+2. **Find** the recording: `scripts/find_recent_recordings.py`.
+3. **Transcribe** it locally with faster-whisper: `scripts/transcribe_firstpass.sh`
    writes `<basename>.firstpass.txt` next to the audio. Reuse an existing
    transcript if there is one.
 4. **Summarize** the transcript into a meeting note
    (see [references/output-format.md](references/output-format.md)).
 5. **Route & integrate** the note and its action items into the right project /
    daily note (see [references/post-processing.md](references/post-processing.md)).
-6. **Clean up** — file the transcript permanently, and delete the source audio
+6. **Clean up**: file the transcript permanently, and delete the source audio
    *only* once the transcript and note are safely saved
    (`scripts/meeting_sweep.py` does this safely in bulk).
 
@@ -46,7 +46,7 @@ brew install ffmpeg                             # macOS; use your package manage
 ```
 
 `transcribe_firstpass.sh` automatically prefers a `.venv` sitting at the repo
-root, so once step 2 is done the scripts are self-contained — no extra config.
+root, so once step 2 is done the scripts are self-contained, with no extra config.
 
 > The **first** transcription downloads the Whisper `base` model weights from
 > Hugging Face into your local cache. Every run after that is fully offline.
@@ -74,13 +74,14 @@ python3 scripts/meeting_sweep.py --delete-audio
 
 Common flags on `transcribe_firstpass.sh`: `--force` (re-transcribe over an
 existing transcript), `--cleanup` (delete source audio after a successful
-transcription), `--open-fallback` (open the browser tool — see the caveat below).
+transcription), `--open-fallback` (open the browser tool, see the caveat under
+Privacy).
 
 ## Configuration
 
 Nothing is tied to a specific user, machine, or vault.
 
-**Vault config** — folder layout, the signal→project routing map, and identity
+**Vault config.** Folder layout, the signal→project routing map, and identity
 rules all live in one config file, so you can run the full note-routing flow
 against your own vault without editing the reference docs. Copy the example and
 edit it:
@@ -93,19 +94,37 @@ cp config/vault.example.yaml vault.yaml   # then edit for your vault
 `config/vault.katherine.yaml` is a filled-in real example. Full field reference:
 [config/README.md](config/README.md).
 
-**Search roots** — where the finder and sweeper look for recordings, resolved in
+**Search roots.** Where the finder and sweeper look for recordings, resolved in
 this order:
 
-1. **Command-line paths** — `find_recent_recordings.py ~/Recordings`.
-2. **`MEETING_PIPELINE_ROOTS`** — an environment variable of one or more paths
+1. **Command-line paths**: `find_recent_recordings.py ~/Recordings`.
+2. **`MEETING_PIPELINE_ROOTS`**: an environment variable of one or more paths
    joined by the OS path separator (`:` on macOS/Linux, `;` on Windows):
    ```bash
    export MEETING_PIPELINE_ROOTS="$HOME/Obsidian/Vault:$HOME/Recordings"
    ```
 3. **The config's `search_roots`** (or its `vault_root`).
-4. **Fallback** — `~/Desktop` if it exists, otherwise the current directory.
+4. **Fallback**: `~/Desktop` if it exists, otherwise the current directory.
 
 Overlapping or nested roots are de-duplicated, so a recording is never listed twice.
+
+## Checks
+
+CI (`.github/workflows/ci.yml`) runs these on every push to `main` and every
+pull request. It also runs `--help` on `find_recent_recordings.py`,
+`meeting_sweep.py` and `transcribe_firstpass.sh`. To run the checks locally
+from the repo root, after the install above:
+
+```bash
+.venv/bin/pip install "ruff==0.17.6"                  # the version CI uses
+.venv/bin/ruff check .                                # rules in ruff.toml
+.venv/bin/python -m py_compile scripts/*.py
+bash -n scripts/transcribe_firstpass.sh
+shellcheck scripts/transcribe_firstpass.sh            # if ShellCheck is installed
+for f in config/vault.*.yaml; do .venv/bin/python scripts/pipeline_config.py --validate --config "$f"; done
+```
+
+The checks do not install faster-whisper or transcribe audio.
 
 ## What's in here
 
@@ -118,18 +137,20 @@ Overlapping or nested roots are de-duplicated, so a recording is never listed tw
 | `scripts/find_recent_recordings.py` | Find recent audio files and any nearby transcripts. |
 | `scripts/transcribe_firstpass.sh` | Wrapper that prefers the local faster-whisper venv; writes `.firstpass.txt`. |
 | `scripts/transcribe_firstpass.py` | The faster-whisper transcriber (CPU, `int8`, offline). |
-| `scripts/meeting_sweep.py` | Safe bulk reconcile/cleanup — only deletes audio that has a transcript **and** a note. |
+| `scripts/meeting_sweep.py` | Safe bulk reconcile/cleanup: only deletes audio that has a transcript **and** a note. |
 | `references/output-format.md` | The meeting-note and daily-note templates. |
 | `references/project-routing.md` | Which project each meeting belongs to, identity hygiene, and spec integration (vault-specific example). |
 | `references/post-processing.md` | Routing follow-ups + Desktop cleanup rules. |
-| `assets/transcribe-tool.html` | Browser fallback (uploads to a public HF Space — non-private). |
+| `assets/transcribe-tool.html` | Browser fallback (uploads to a public HF Space, so not private). |
 | `requirements.txt` / `requirements.lock.txt` | Python deps. |
 | `SKILL.md` | The full agent workflow. |
 | `REQUIREMENTS.md` | System/functional requirements and the Obsidian recorder used. |
+| `ruff.toml`, `.editorconfig` | Lint rules and editor settings. |
+| `.github/workflows/ci.yml` | The checks listed above. |
 
 ## Privacy
 
 Local by default. The only path that leaves the machine is the browser fallback
 in `assets/transcribe-tool.html`, which uploads audio to a **public** Hugging
-Face Space — never use it silently. Recordings and transcripts are git-ignored
+Face Space. Never use it silently. Recordings and transcripts are git-ignored
 so meeting content is never committed.

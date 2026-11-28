@@ -26,3 +26,32 @@ dist/
 /vault.yaml
 /vault.yml
 /vault.json
+
+# Ogg is in the supported recording set (scripts/pipeline_paths.py), keep it out too
+*.ogg
+
+# Python tooling caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+
+# macOS
+._*
+.AppleDouble
+.LSOverride
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Office lock files
+~$*

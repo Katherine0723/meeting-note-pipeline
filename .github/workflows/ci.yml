@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install check tools
+        run: python -m pip install "ruff==0.17.6" "PyYAML>=6.0"
+
+      - name: Ruff
+        run: ruff check .
+
+      - name: Compile Python scripts
+        run: python -m py_compile scripts/*.py
+
+      - name: Shell syntax and ShellCheck
+        run: |
+          bash -n scripts/transcribe_firstpass.sh
+          shellcheck scripts/transcribe_firstpass.sh
+
+      - name: Validate vault configs
+        run: |
+          for f in config/vault.*.yaml; do
+            python scripts/pipeline_config.py --validate --config "$f"
+          done
+
+      - name: CLI help
+        run: |
+          python scripts/find_recent_recordings.py --help
+          python scripts/meeting_sweep.py --help
+          bash scripts/transcribe_firstpass.sh --help

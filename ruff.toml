@@ -1,0 +1,5 @@
+# Lint config for scripts/. The rule set is the one the code passes today.
+target-version = "py39"
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
