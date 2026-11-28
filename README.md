@@ -29,6 +29,8 @@ Full agent workflow: [SKILL.md](SKILL.md). Rules and dependencies:
 
 ## Download & install the tools
 
+Anyone can set up the transcription tooling in about a minute:
+
 ```bash
 # 1. Get the tools
 git clone https://github.com/Katherine0723/meeting-note-pipeline.git
@@ -119,8 +121,7 @@ from the repo root, after the install above:
 .venv/bin/python -m py_compile scripts/*.py
 bash -n scripts/transcribe_firstpass.sh
 shellcheck scripts/transcribe_firstpass.sh            # if ShellCheck is installed
-.venv/bin/python scripts/pipeline_config.py --validate --config config/vault.example.yaml
-.venv/bin/python scripts/pipeline_config.py --validate --config config/vault.katherine.yaml
+for f in config/vault.*.yaml; do .venv/bin/python scripts/pipeline_config.py --validate --config "$f"; done
 ```
 
 The checks do not install faster-whisper or transcribe audio.
@@ -130,7 +131,6 @@ The checks do not install faster-whisper or transcribe audio.
 | Path | What it is |
 |---|---|
 | `config/vault.example.yaml` | The vault config: folder layout, signal→project routing, identity rules. |
-| `config/vault.katherine.yaml` | A filled-in real example of the vault config. |
 | `config/README.md` | Config field reference and discovery order. |
 | `scripts/pipeline_config.py` | Load/validate the config; resolve layout + search roots. |
 | `scripts/pipeline_paths.py` | Shared, portable search-root resolution + the audio-extension set. |
