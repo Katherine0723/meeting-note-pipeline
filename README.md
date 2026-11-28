@@ -108,12 +108,13 @@ Overlapping or nested roots are de-duplicated, so a recording is never listed tw
 
 ## Checks
 
-CI (`.github/workflows/ci.yml`) runs these, plus `--help` on each script, on
-every push to `main` and every pull request. To run them locally from the repo
-root, after the install above:
+CI (`.github/workflows/ci.yml`) runs these on every push to `main` and every
+pull request. It also runs `--help` on `find_recent_recordings.py`,
+`meeting_sweep.py` and `transcribe_firstpass.sh`. To run the checks locally
+from the repo root, after the install above:
 
 ```bash
-.venv/bin/pip install ruff
+.venv/bin/pip install "ruff==0.17.6"                  # the version CI uses
 .venv/bin/ruff check .                                # rules in ruff.toml
 .venv/bin/python -m py_compile scripts/*.py
 bash -n scripts/transcribe_firstpass.sh
